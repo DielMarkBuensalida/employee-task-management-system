@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Employee Task System</title>
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --secondary-color: #6c757d;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --background-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-color: #333;
+            --border-radius: 8px;
+            --box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--background-color); color: var(--text-color); margin: 0; padding: 0; line-height: 1.6; }
+        
+        header { background-color: #fff; color: #333; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        header h1 { margin: 0; font-size: 1.5rem; font-weight: 600; color: var(--primary-color); }
+        
+        .container { padding: 2rem; max-width: 1200px; margin: 0 auto; }
+        
+        .controls { display: flex; gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap; background: white; padding: 1rem; border-radius: var(--border-radius); box-shadow: var(--box-shadow); align-items: center; }
+        
+        input, select, textarea { padding: 10px 12px; border-radius: 4px; border: 1px solid #ddd; font-size: 0.95rem; outline: none; transition: border-color 0.3s; }
+        input:focus, select:focus, textarea:focus { border-color: var(--primary-color); }
+        
+        button { padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-size: 0.95rem; font-weight: 500; transition: background-color 0.2s, transform 0.1s; }
+        button:active { transform: scale(0.98); }
+        
+        button#logoutButton { background-color: transparent; color: var(--danger-color); border: 1px solid var(--danger-color); padding: 8px 16px; }
+        button#logoutButton:hover { background-color: var(--danger-color); color: white; }
+
+        button#profileButton { background-color: transparent; color: var(--primary-color); border: 1px solid var(--primary-color); padding: 8px 16px; margin-right: 10px; }
+        button#profileButton:hover { background-color: var(--primary-color); color: white; }
+        
+        #createTaskBtn { background-color: var(--primary-color) !important; color: white; margin-left: auto; }
+        #createTaskBtn:hover { background-color: #357abd !important; }
+        
+        /* Task Grid */
+        #taskList { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.5rem; }
+        
+        .task-card { background: var(--card-bg); padding: 1.5rem; border-radius: var(--border-radius); box-shadow: var(--box-shadow); transition: transform 0.2s, box-shadow 0.2s; border-left: 4px solid transparent; display: flex; flex-direction: column; }
+        .task-card:hover { transform: translateY(-3px); box-shadow: 0 8px 15px rgba(0,0,0,0.1); }
+        
+        /* Status Colors for Card Border */
+        .task-card[data-status="Pending"] { border-left-color: #ffc107; }
+        .task-card[data-status="In Progress"] { border-left-color: #17a2b8; }
+        .task-card[data-status="Completed"] { border-left-color: var(--success-color); }
+        
+        .task-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; }
+        .task-header strong { font-size: 1.1rem; color: #2c3e50; }
+        
+        .status-select { padding: 4px 8px; font-size: 0.85rem; border-radius: 20px; background-color: #f8f9fa; border: 1px solid #e9ecef; cursor: pointer; }
+        
+        .task-card p { color: #666; font-size: 0.95rem; margin-bottom: 1rem; line-height: 1.5; flex-grow: 1; }
+        
+        .task-meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: #888; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #eee; }
+        .task-meta small { display: block; }
+        
+        .delete-btn { background-color: transparent !important; color: var(--danger-color) !important; padding: 4px 8px !important; font-size: 0.85rem !important; margin-top: 0 !important; float: none !important; border: 1px solid transparent !important; }
+        .delete-btn:hover { background-color: #fff0f0 !important; border-color: var(--danger-color) !important; }
+
+        .edit-btn { background-color: transparent !important; color: #ffc107 !important; padding: 4px 8px !important; font-size: 0.85rem !important; margin-top: 0 !important; float: none !important; border: 1px solid transparent !important; margin-right: 5px; }
+        .edit-btn:hover { background-color: #fff9e6 !important; border-color: #ffc107 !important; }
+
+        /* Modal Styles */
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.4); backdrop-filter: blur(4px); }
+        .modal-content { background-color: #fff; margin: 10vh auto; padding: 2rem; border: none; width: 90%; max-width: 500px; border-radius: 12px; box-shadow: 0 15px 30px rgba(0,0,0,0.2); animation: slideIn 0.3s ease-out; }
+        
+        @keyframes slideIn {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        .close { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; line-height: 1; }
+        .close:hover { color: #333; }
+        
+        .modal h2 { margin-top: 0; color: #333; margin-bottom: 1.5rem; }
+        
+        #createTaskForm input, #createTaskForm textarea, #createTaskForm select { width: 100%; margin-bottom: 1rem; box-sizing: border-box; }
+        #createTaskForm button { width: 100%; background-color: var(--primary-color); color: white; margin-top: 0.5rem; }
+
+        /* Logs Table */
+        #logsTable { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        #logsTable th, #logsTable td { border: 1px solid #ddd; padding: 8px; text-align: left; font-size: 0.9rem; }
+        #logsTable th { background-color: #f2f2f2; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Task Dashboard</h1>
+        <div>
+            <button id="profileButton" onclick="window.location.href='profile.html'">Profile</button>
+            <button id="logoutButton">Logout</button>
+        </div>
+    </header>
+    
+    <div class="container">
+        <div class="controls">
+            <input type="text" id="searchInput" placeholder="Search tasks...">
+            <select id="statusFilter">
+                <option value="">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Completed">Completed</option>
+            </select>
+            <button id="viewLogsBtn" style="display:none; background-color: var(--secondary-color); color: white; margin-left: 10px;">View Logs</button>
+            <button id="createTaskBtn" style="display:none; background-color: #28a745; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer;">+ New Task</button>
+        </div>
+
+        <div id="taskList">
+            <p>Loading tasks...</p>
+        </div>
+
+        <!-- Pagination Controls -->
+        <div id="pagination" style="margin-top: 2rem; display: flex; justify-content: center; gap: 1rem; align-items: center;"></div>
+    </div>
+
+    <!-- Create Task Modal -->
+    <div id="createTaskModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Create New Task</h2>
+            <form id="createTaskForm">
+                <input type="text" id="taskTitle" placeholder="Task Title" required>
+                <textarea id="taskDesc" placeholder="Description" style="width: 100%; margin: 10px 0; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px;" rows="3"></textarea>
+                <select id="taskAssignee" required style="width: 100%; margin-bottom: 10px;"><option value="">Assign to...</option></select>
+                <input type="date" id="taskDueDate" required>
+                <button type="submit" style="width: 100%; background-color: #007bff; margin-top: 10px;">Create Task</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Task Modal -->
+    <div id="editTaskModal" class="modal">
+        <div class="modal-content">
+            <span class="close edit-close">&times;</span>
+            <h2>Edit Task</h2>
+            <form id="editTaskForm">
+                <input type="hidden" id="editTaskId">
+                <input type="text" id="editTaskTitle" placeholder="Task Title" required>
+                <textarea id="editTaskDesc" placeholder="Description" style="width: 100%; margin: 10px 0; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px;" rows="3"></textarea>
+                <select id="editTaskAssignee" required style="width: 100%; margin-bottom: 10px;"><option value="">Assign to...</option></select>
+                <input type="date" id="editTaskDueDate" required>
+                <button type="submit" style="width: 100%; background-color: #007bff; margin-top: 10px;">Update Task</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Logs Modal -->
+    <div id="logsModal" class="modal">
+        <div class="modal-content" style="max-width: 800px;">
+            <span class="close logs-close">&times;</span>
+            <h2>System Activity Logs</h2>
+            <div style="overflow-y: auto; max-height: 400px;">
+                <table id="logsTable">
+                    <thead>
+                        <tr><th>Time</th><th>User</th><th>Action</th></tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Activity Logs</title>
+    <style>
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+        nav { 
+            background-color: #fff;
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        nav a { 
+            margin-right: 15px; 
+            text-decoration: none; 
+            color: #333;
+            font-weight: 500;
+        }
+        nav a.active {
+            color: #007bff;
+        }
+        .card {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border-bottom: 1px solid #ddd; padding: 12px 15px; text-align: left; }
+        th { background-color: #f7f7f7; font-weight: 600; }
+        .pagination { margin-top: 20px; display: flex; justify-content: center; gap: 15px; align-items: center; }
+        .pagination button { width: auto; padding: 8px 16px; }
+        .pagination button:disabled { background-color: #ccc; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <nav>
+            <a href="dashboard.html">Dashboard</a>
+            <a href="employees.html">Employees</a>
+            <a href="tasks.html">Tasks</a>
+            <a href="logs.html" class="active">Activity Logs</a>
+            <a href="profile.html">Profile</a>
+            <a href="#" onclick="logout()">Logout</a>
+        </nav>
+
+        <div class="card">
+            <h3>System Activity Logs</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Action</th>
+                        <th>Timestamp</th>
+                    </tr>
+                </thead>
+                <tbody id="logsTable"></tbody>
+            </table>
+        </div>
+
+        <div class="pagination">
+            <button id="prevBtn" onclick="changePage(-1)" disabled>Previous</button>
+            <span id="pageInfo">Page 1</span>
+            <button id="nextBtn" onclick="changePage(1)" disabled>Next</button>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '../backend/';
+        let currentPage = 1;
+        const limit = 10;
+
+        function loadLogs(page) {
+            fetch(`${API_BASE}logs.php?page=${page}&limit=${limit}`)
+                .then(res => res.json())
+                .then(response => {
+                    const tbody = document.getElementById('logsTable');
+                    tbody.innerHTML = '';
+                    response.data.forEach(log => {
+                        tbody.innerHTML += `<tr><td>${log.username}</td><td>${log.action}</td><td>${log.timestamp}</td></tr>`;
+                    });
+                    
+                    document.getElementById('pageInfo').innerText = `Page ${response.page} of ${response.pages || 1}`;
+                    document.getElementById('prevBtn').disabled = response.page <= 1;
+                    document.getElementById('nextBtn').disabled = response.page >= response.pages;
+                    currentPage = response.page;
+                }).catch(() => window.location.href = 'login.html');
+        }
+
+        function changePage(delta) { loadLogs(currentPage + delta); }
+        function logout() { fetch(API_BASE + 'logout.php').then(() => window.location.href = 'login.html'); }
+        
+        loadLogs(currentPage);
+    </script>
+</body>
+</html>
